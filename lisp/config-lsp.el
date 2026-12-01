@@ -39,10 +39,27 @@
   (add-to-list 'eglot-server-programs
                '((python-mode python-ts-mode) "pyright-langserver" "--stdio")))
 
-(dolist (hook '(js-mode-hook typescript-mode-hook nxml-mode-hook xml-mode-hook
-                lua-mode-hook c-mode-hook c++-mode-hook python-mode-hook rust-mode-hook
+(defun config-arc-project-p ()
+  (let* ((projects (file-name-as-directory (expand-file-name "~/projects/")))
+         (directory (file-name-as-directory (expand-file-name default-directory)))
+         (relative (file-relative-name directory projects)))
+    (and (file-in-directory-p directory projects)
+         (string-match-p "\\`arc-[^/]+/" relative))))
+
+(defun config-eglot-ensure ()
+  (require 'eglot)
+  (when (config-arc-project-p)
+    (setq-local eglot-server-programs
+                (cons '((python-mode python-ts-mode nxml-mode xml-mode js-mode js-ts-mode)
+                        "odoo-lsp")
+                      (default-value 'eglot-server-programs))))
+  (eglot-ensure))
+
+(dolist (hook '(js-mode-hook js-ts-mode-hook typescript-mode-hook nxml-mode-hook xml-mode-hook
+                lua-mode-hook c-mode-hook c++-mode-hook python-mode-hook python-ts-mode-hook
+                rust-mode-hook
                 nix-mode-hook svelte-mode-hook))
-  (add-hook hook #'eglot-ensure))
+  (add-hook hook #'config-eglot-ensure))
 
 ;; autotrigger completion only in lsp buffers
 (add-hook 'eglot-managed-mode-hook
